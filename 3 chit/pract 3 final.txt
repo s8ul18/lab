@@ -1,0 +1,103 @@
+-- create database
+create database if not exists mydb2;
+use mydb2;
+
+-- create table
+create table flight(
+    fno int,
+    year int,
+    dest string,
+    delay float
+);
+
+-- alter table
+alter table flight rename to air_flight;
+alter table air_flight add columns (source string);
+
+desc air_flight;
+
+-- drop and recreate
+drop table air_flight;
+
+create table flight(
+    fno int,
+    year int,
+    dest string,
+    delay float
+)
+row format delimited
+fields terminated by ','
+lines terminated by '\n'
+stored as textfile;
+
+-- insert data
+insert into flight values (123, 2009, 'mumbai', 30.6);
+insert into flight values (124, 2008, 'pune', 50.6);
+insert into flight values (923, 2009, 'mumbai', 60.0);
+insert into flight values (156, 2009, 'kolhapur', 78.0);
+insert into flight values (112, 2009, 'pune', 0.0);
+insert into flight values (322, 2008, 'nagpur', 90.0);
+insert into flight values (132, 2008, 'aurangabad', 67.0);
+
+select * from flight;
+
+-- second table
+create table nflight(
+    fno int,
+    year int,
+    source string
+)
+row format delimited
+fields terminated by ','
+lines terminated by '\n'
+stored as textfile;
+
+insert into nflight values (923, 2009, 'pune');
+insert into nflight values (101, 2008, 'pune');
+insert into nflight values (102, 2009, 'mumbai');
+insert into nflight values (112, 2010, 'delhi');
+insert into nflight values (104, 2011, 'chennai');
+insert into nflight values (156, 2012, 'kolkata');
+
+select * from nflight;
+
+-- join
+select a.fno, a.year, a.dest, a.delay, b.source
+from flight a join nflight b
+on (a.fno = b.fno);
+
+-- index
+create index flight_index
+on table flight(fno)
+as 'org.apache.hadoop.hive.ql.index.compact.CompactIndexHandler'
+with deferred rebuild;
+
+show tables;
+
+-- average
+select avg(delay) as avg_delay
+from flight
+where year = 2008;
+
+-- external table
+create external table external_airports (
+    airport_code string,
+    airport_name string,
+    city string,
+    state string
+)
+row format delimited
+fields terminated by ','
+stored as textfile
+location '/user/hive/external/airports';
+
+insert into external_airports 
+values ('cstm','shivaji_maharaj','mumbai','mh');
+
+select * from external_airports;
+
+-- load data
+load data local inpath '/home/cloudera/Desktop/text.txt'
+into table external_airports;
+
+select * from external_airports;
